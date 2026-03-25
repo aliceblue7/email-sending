@@ -146,7 +146,8 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(534, 304);
+            BackColor = Color.Lavender;
+            ClientSize = new Size(534, 308);
             Controls.Add(btnCancel);
             Controls.Add(btnSend);
             Controls.Add(btnSelect);

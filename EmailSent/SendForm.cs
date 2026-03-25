@@ -1,5 +1,9 @@
 using MailKit.Net.Smtp;
 using MimeKit;
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace EmailSent
 {
@@ -12,13 +16,10 @@ namespace EmailSent
 
         private void btnSelect_Click(object sender, EventArgs e)
         {
-            //MessageBox.Show("Обираємо файл");
             OpenFileDialog ofd = new OpenFileDialog();
             if (ofd.ShowDialog() == DialogResult.OK)
             {
-                string file = ofd.FileName;
-                //MessageBox.Show(file, "Ви обрали файл");
-                txtPath.Text = file;
+                txtPath.Text = ofd.FileName;
             }
         }
 
@@ -28,57 +29,55 @@ namespace EmailSent
             string body = txtBody.Text;
             string file = txtPath.Text;
 
+            btnSend.Enabled = false;
             await MySendEmail(subject, body, file);
+            btnSend.Enabled = true;
 
-            MessageBox.Show("Лист відправлено успішно!");
+            MessageBox.Show("Розсилку завершено!");
         }
 
         async Task MySendEmail(string subject, string body, string file)
         {
-            //пароль для додатку
-            string password = "eXje49AxopHt38Wg"; //пароль у кожного свій
-                                                  //назва smtp - сервера
+            string password = "eXje49AxopHt38Wg";
             string smtpServer = "smtp.ukr.net";
-            //потр на якому працює сервер
             int port = 2525;
-            //хто буде відправляти листи
-            string from = "antonyuk.alisa7@ukr.net"; //користувач у кожного свій
-                                                     //ім'я користувача
-            string username = from;
+            string from = "antonyuk.alisa7@ukr.net";
 
-
-            string to = "antonyuk.alisa7@gmail.com";
-            var attachment = new MimePart("image", "webp")
-            {
-                FileName = "Привіт друже",
-                Content = new MimeContent(File.OpenRead(file))
-            };
-
-            var bodyHtml = new TextPart("html")
-            {
-                Text = body
-            };
-            var multipart = new Multipart("mixed");
-            multipart.Add(bodyHtml);
-            multipart.Add(attachment);
             var emailMessage = new MimeMessage();
-            emailMessage.From.Add(new MailboxAddress(from));
-            emailMessage.To.Add(new MailboxAddress(to));
+            emailMessage.From.Add(new MailboxAddress("Аліса", from));
             emailMessage.Subject = subject;
 
-            emailMessage.Body = multipart;
+            string[] recipients = Vidprawka.AllEmails.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string address in recipients)
+            {
+                string cleanAddress = address.Trim();
+                if (!string.IsNullOrEmpty(cleanAddress))
+                {
+                    emailMessage.To.Add(MailboxAddress.Parse(cleanAddress));
+                }
+            }
+
+            var builder = new BodyBuilder { HtmlBody = body };
+
+            if (!string.IsNullOrEmpty(file) && File.Exists(file))
+            {
+                builder.Attachments.Add(file);
+            }
+
+            emailMessage.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient();
             try
             {
                 await client.ConnectAsync(smtpServer, port, true);
-                await client.AuthenticateAsync(username, password);
+                await client.AuthenticateAsync(from, password);
                 await client.SendAsync(emailMessage);
                 await client.DisconnectAsync(true);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error send EMAIL {0}", ex.Message);
+                MessageBox.Show("Помилка: " + ex.Message);
             }
         }
 
